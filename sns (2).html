@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리가게 SNS 마케팅 공유 플랫폼</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Senior-friendly crisp typography and smooth scrollbars */
+    body { word-break: keep-all; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col text-[15px]">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print max-w-sm"></div>
+
+  <!-- Custom Confirmation Modal (Replaces confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="confirm-title" class="text-xl font-bold text-slate-900 mb-2">확인</h3>
+      <p id="confirm-message" class="text-base text-slate-600 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirm-cancel-btn" class="px-5 py-2.5 rounded-xl text-base font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">취소</button>
+        <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl text-base font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Share Modal (6-Digit Code) -->
+  <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-xl font-bold text-slate-900">🔗 6자리 공유 코드 발급</h3>
+        <button onclick="closeShareModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        아래 6자리 코드를 교육생, 직원, 컨설팅 고객에게 전달하면 로그인 없이 <strong>'5. 모두의 공유 광장'</strong>에서 바로 불러와 복제할 수 있습니다.
+      </p>
+      <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-5 text-center space-y-2">
+        <p class="text-xs font-bold text-indigo-700">발급된 6자리 공유 코드</p>
+        <p id="modal-share-code" class="text-3xl font-extrabold font-mono tracking-[0.25em] text-indigo-900">------</p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button onclick="copyIssuedShareCode()" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+          📋 코드 복사하기
+        </button>
+        <button onclick="closeShareModal(); switchTab('plaza');" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+          공유 광장 보기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header & Quick Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Row 1: Brand + Quick Action Bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shrink-0 text-xl">
+            📢
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">우리가게 SNS 마케팅 공유 플랫폼</h1>
+              <span id="header-store-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">새 매장 작성중</span>
+              <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="cloud-status-text">자동 저장</span>
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">로그인 없이 바로 쓰는 소상공인 SNS 기획·콘텐츠·캘린더·공유 광장</p>
+          </div>
+        </div>
+
+        <!-- Quick Action Bar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 1-Second Industry Sample Selector -->
+          <div class="relative">
+            <select id="quick-sample-select" onchange="applyIndustrySample(this.value)" class="appearance-none pl-3.5 pr-8 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm transition outline-none">
+              <option value="">⚡ 업종별 샘플 1초 적용</option>
+              <option value="restaurant">🍲 음식점 (한식/국밥)</option>
+              <option value="cafe">☕ 카페 / 디저트</option>
+              <option value="beauty">💇 미용실 / 뷰티</option>
+              <option value="market">🍎 동네상점 / 청과</option>
+              <option value="academy">🎨 학원 / 공방</option>
+            </select>
+            <span class="pointer-events-none absolute right-2.5 top-3 text-white text-xs">▼</span>
+          </div>
+
+          <button onclick="copyAllForHWP()" class="px-3.5 py-2.5 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-900 text-white shadow-sm transition">
+            📄 HWP·카톡 전체복사
+          </button>
+          <button onclick="openQuickShareCode()" class="px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            🔗 공유하기
+          </button>
+          <button onclick="requestResetAll()" class="px-3.5 py-2.5 rounded-xl text-sm font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+            🔄 새로 작성
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: 5 Main Navigation Tabs -->
+      <nav class="flex gap-1 overflow-x-auto pb-0 -mb-px" aria-label="메인 탭">
+        <button onclick="switchTab('profile')" id="tab-btn-profile" class="tab-btn whitespace-nowrap px-4 py-3 text-sm sm:text-base font-bold border-b-4 border-indigo-600 text-indigo-700 transition">
+          1. 내 가게 정보 적기
+        </button>
+        <button onclick="switchTab('studio')" id="tab-btn-studio" class="tab-btn whitespace-nowrap px-4 py-3 text-sm sm:text-base font-semibold border-b-4 border-transparent text-slate-600 hover:text-slate-900 transition">
+          2. SNS 콘텐츠·해시태그
+        </button>
+        <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn whitespace-nowrap px-4 py-3 text-sm sm:text-base font-semibold border-b-4 border-transparent text-slate-600 hover:text-slate-900 transition">
+          3. 2주 발행 캘린더
+        </button>
+        <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="tab-btn whitespace-nowrap px-4 py-3 text-sm sm:text-base font-semibold border-b-4 border-transparent text-slate-600 hover:text-slate-900 transition">
+          4. 성과 기록 &amp; 진단
+        </button>
+        <button onclick="switchTab('plaza')" id="tab-btn-plaza" class="tab-btn whitespace-nowrap px-4 py-3 text-sm sm:text-base font-semibold border-b-4 border-transparent text-slate-600 hover:text-slate-900 transition">
+          5. 모두의 공유 광장 🌟
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: 내 가게 정보 적기 (SNS 특화 워크시트)                              -->
+    <!-- ===================================================================== -->
+    <section id="tab-profile" class="tab-panel space-y-6">
+      <!-- Completeness Gauge Banner -->
+      <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 rounded-2xl p-6 text-white shadow-md">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold">STEP 1 · 무로그인 즉시 작성</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold">우리 가게 정보를 적어주세요</h2>
+            <p class="text-sm sm:text-base text-indigo-100">
+              여기에 적은 정보가 <strong>2단계 SNS 글쓰기</strong>와 <strong>3단계 2주 캘린더</strong>에 자동으로 채워집니다. 막막하다면 위쪽 <strong>[⚡ 업종별 샘플 1초 적용]</strong>을 눌러보세요!
+            </p>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-4 min-w-[230px] border border-white/20 shrink-0">
+            <div class="flex justify-between items-center text-sm font-bold mb-2">
+              <span>작성 완성도</span>
+              <span id="completeness-pct" class="text-amber-300 text-lg">0%</span>
+            </div>
+            <div class="w-full bg-white/25 rounded-full h-3 overflow-hidden">
+              <div id="completeness-bar" class="bg-amber-300 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="completeness-hint" class="text-xs text-indigo-100 mt-2">가게명과 지역, 대표 메뉴를 입력해 주세요.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Card 1-1: 기본 정보 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h3 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">1</span>
+            매장 기본 정보
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">가게명 (상호) *</label>
+              <input type="text" id="f-name" oninput="syncProfile()" placeholder="예: 온기 로스터리 카페" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">업종 *</label>
+              <select id="f-category" onchange="syncProfile()" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base bg-white focus:border-indigo-500 outline-none">
+                <option value="음식점">음식점 (한식·중식·일식·양식)</option>
+                <option value="카페/디저트">카페 / 디저트</option>
+                <option value="미용실/뷰티">미용실 / 뷰티 / 네일</option>
+                <option value="동네상점/청과">동네상점 / 청과 / 반찬</option>
+                <option value="학원/공방">학원 / 공방 / 클래스</option>
+                <option value="기타">기타 서비스업</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">지역 / 상권 *</label>
+              <input type="text" id="f-region" oninput="syncProfile()" placeholder="예: 청주 성안길, 가경동" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">매장 주소 (오시는 길)</label>
+              <input type="text" id="f-address" oninput="syncProfile()" placeholder="예: 충북 청주시 상당구 중앙로 123 (뒤편 무료주차 가능)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">연락처 (전화/예약)</label>
+              <input type="text" id="f-phone" oninput="syncProfile()" placeholder="예: 043-123-4567" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">영업시간 &amp; 휴무일</label>
+              <input type="text" id="f-hours" oninput="syncProfile()" placeholder="예: 매일 10:00~21:00 (월 휴무)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 1-2: 마케팅 핵심 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h3 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">2</span>
+            마케팅 핵심 매력 (손님이 오는 이유)
+          </h3>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">대표 상품/메뉴와 가격 *</label>
+              <input type="text" id="f-signature" oninput="syncProfile()" placeholder="예: 수제 버터 소금빵(3,800원), 시그니처 크림라떼(5,800원)" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">우리 가게만의 차별화 강점 (USP) *</label>
+              <textarea id="f-usp" rows="2" oninput="syncProfile()" placeholder="예: 매일 아침 9시 갓 구워내는 겉바속촉 빵, 100% 국내산 재료, 편안한 주차 공간" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none resize-none"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">주 타겟 고객 (누구에게 팔고 싶나요?)</label>
+              <input type="text" id="f-target" oninput="syncProfile()" placeholder="예: 인근 직장인, 3040 주부님, 주말 가족·커플 방문객" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">방문 혜택 (할인·쿠폰·서비스)</label>
+              <input type="text" id="f-offer" oninput="syncProfile()" placeholder="예: SNS 보고 방문 시 아메리카노 1,000원 할인 또는 미니 디저트 증정" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 1-3: SNS 설정 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5 lg:col-span-2">
+          <h3 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center text-sm">3</span>
+            SNS 홍보 설정 (검색 키워드 · 말투 · 운영 채널)
+          </h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">핵심 지역 검색 키워드 (로컬 SEO)</label>
+              <input type="text" id="f-keywords" oninput="syncProfile()" placeholder="예: 성안길맛집, 청주카페추천, 가경동주차편한카페" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+              <p class="text-xs text-slate-500 mt-1">쉼표(,)로 구분해 적으면 해시태그와 블로그 제목에 자동 반영됩니다.</p>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">브랜드 말투 (글쓰기 분위기)</label>
+              <select id="f-tone" onchange="syncProfile()" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base bg-white focus:border-indigo-500 outline-none">
+                <option value="neighbor">😊 친근한 이웃 (다정하고 편안한 동네 사장님)</option>
+                <option value="expert">👔 신뢰감 있는 전문가 (깔끔하고 정중한 정보 전달)</option>
+                <option value="warm">✨ 따뜻한 감성 (부드럽고 여운이 남는 무드)</option>
+                <option value="trendy">🔥 유쾌한 트렌드 (톡톡 튀는 요즘 감성·숏폼)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Active Channels Checklist -->
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-2.5">운영 중이거나 시작할 SNS 채널 체크</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="channel-checkbox-grid">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button onclick="switchTab('studio')" class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-base font-bold shadow-md transition flex items-center gap-2">
+              다음 단계: SNS 홍보 글 &amp; 해시태그 자동 만들기 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SNS 콘텐츠·해시태그 스튜디오                                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-studio" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Panel: Channel, Theme, AI Button, Hashtags -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <h2 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">1. 올릴 채널과 주제 선택</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="studio-channel-buttons">
+              <button onclick="selectStudioChannel('instagram')" data-ch="instagram" class="studio-ch-btn px-3.5 py-3 rounded-xl text-sm font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-800 text-left transition">📸 인스타그램 피드</button>
+              <button onclick="selectStudioChannel('reels')" data-ch="reels" class="studio-ch-btn px-3.5 py-3 rounded-xl text-sm font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">🎬 릴스/쇼츠 15초 대본</button>
+              <button onclick="selectStudioChannel('naver')" data-ch="naver" class="studio-ch-btn px-3.5 py-3 rounded-xl text-sm font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">🟢 네이버 블로그/소식</button>
+              <button onclick="selectStudioChannel('karrot')" data-ch="karrot" class="studio-ch-btn px-3.5 py-3 rounded-xl text-sm font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">🥕 당근마켓 동네소식</button>
+              <button onclick="selectStudioChannel('kakao')" data-ch="kakao" class="studio-ch-btn sm:col-span-2 px-3.5 py-3 rounded-xl text-sm font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition">💬 카톡 / 문자 단골 안내문</button>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">홍보 주제</label>
+              <select id="studio-theme" onchange="generateSmartTemplate()" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base bg-white focus:border-indigo-500 outline-none">
+                <option value="signature">대표 메뉴 / 상품 매력 자랑하기</option>
+                <option value="event">할인 / 서비스 방문 이벤트 안내</option>
+                <option value="offpeak">평일·오후 한적한 시간 방문 유도</option>
+                <option value="story">사장님의 정성 &amp; 가게 이야기</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">오늘 꼭 넣고 싶은 한 줄 (선택)</label>
+              <input type="text" id="studio-extra" oninput="generateSmartTemplate()" placeholder="예: 이번 주 토요일까지 선착순 30명 음료 증정!" class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base focus:border-indigo-500 outline-none" />
+            </div>
+
+            <!-- AI Polish & Template Buttons -->
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button id="btn-ai-polish" onclick="polishWithGeminiAI()" class="flex-1 py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                <span id="ai-btn-label">✨ AI 맞춤 문구 다듬기/새로쓰기</span>
+              </button>
+              <button onclick="registerDraftToCalendar()" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition shrink-0">
+                📅 캘린더 등록
+              </button>
+            </div>
+          </div>
+
+          <!-- Hashtag Pack -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900"># 추천 해시태그 팩</h3>
+              <button onclick="copyHashtagsOnly()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">태그만 복사</button>
+            </div>
+            <div id="studio-hashtag-list" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Editable Output, 3-Cut Guide, Phone Preview -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">2. 자동 완성된 홍보 글 (자유롭게 수정 가능)</h2>
+                <p id="studio-tip-text" class="text-xs text-indigo-600 font-semibold mt-0.5"></p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="copyStudioText(false)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                  📋 본문+태그 복사
+                </button>
+                <button onclick="copyStudioText(true)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold border border-slate-300 transition">
+                  📄 HWP용 깔끔 복사
+                </button>
+              </div>
+            </div>
+
+            <textarea id="studio-output" rows="10" oninput="updatePhonePreview()" class="w-full p-4 rounded-xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 text-base leading-relaxed outline-none"></textarea>
+
+            <!-- 3-Cut Shooting Guide -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 space-y-2">
+              <h3 class="text-sm font-extrabold text-amber-900">📸 실패 없는 3컷 사진·영상 촬영 가이드</h3>
+              <ul id="studio-3cut-guide" class="text-sm text-amber-900 space-y-1.5 list-disc list-inside"></ul>
+            </div>
+          </div>
+
+          <!-- Smartphone Feed Preview -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-sm font-extrabold text-slate-500 mb-3">📱 스마트폰 화면 미리보기</h3>
+            <div class="max-w-sm mx-auto border-2 border-slate-200 rounded-3xl overflow-hidden bg-white shadow-md">
+              <div class="flex items-center gap-3 p-3.5 border-b border-slate-100">
+                <div class="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm" id="pv-avatar">가</div>
+                <div>
+                  <p id="pv-name" class="text-sm font-bold text-slate-900 leading-tight">우리 가게</p>
+                  <p id="pv-region" class="text-xs text-slate-500">우리 동네</p>
+                </div>
+              </div>
+              <div class="aspect-video bg-gradient-to-br from-indigo-50 via-violet-50 to-amber-50 flex flex-col items-center justify-center p-4 text-center">
+                <span class="text-3xl mb-1">📷</span>
+                <p id="pv-photo-label" class="text-sm font-bold text-slate-700">대표 상품/메뉴 사진 영역</p>
+              </div>
+              <div class="p-4 text-sm text-slate-800 space-y-2">
+                <div class="flex gap-3 text-base"><span>❤️</span><span>💬</span><span>✈️</span></div>
+                <p id="pv-body" class="whitespace-pre-line line-clamp-6 leading-relaxed text-xs sm:text-sm"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: 2주 마케팅 발행 캘린더                                            -->
+    <!-- ===================================================================== -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">📅 2주 마케팅 발행 캘린더</h2>
+            <p class="text-sm text-slate-500 mt-0.5">일주일에 3번만 꾸준히 올려도 동네 손님 눈에 띄기 시작합니다.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="autoFillTwoWeekPlan()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+              ✨ 2주 맞춤 발행 플랜 자동 생성
+            </button>
+            <button onclick="toggleCalForm()" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+              + 일정 직접 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- Achievement Progress Bar -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-wrap gap-2 text-sm font-bold" id="cal-stats-pills"></div>
+          <div class="w-full sm:w-64">
+            <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+              <span>발행 달성률</span>
+              <span id="cal-progress-pct" class="text-emerald-600">0%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+              <div id="cal-progress-bar" class="bg-emerald-500 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Calendar Item Form -->
+        <div id="cal-add-form" class="hidden bg-indigo-50/60 rounded-2xl p-4 border-2 border-indigo-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">발행 날짜</label>
+            <input type="date" id="cal-input-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">채널</label>
+            <select id="cal-input-ch" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+              <option value="인스타그램">인스타그램</option>
+              <option value="릴스/쇼츠">릴스/쇼츠</option>
+              <option value="네이버소식">네이버소식</option>
+              <option value="당근마켓">당근마켓</option>
+              <option value="카톡/문자">카톡/문자</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-bold text-slate-700 mb-1">올릴 내용 (제목)</label>
+            <input type="text" id="cal-input-title" placeholder="예: 주말 한정 할인 이벤트 안내" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <button onclick="addCalItem()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">추가</button>
+          </div>
+        </div>
+
+        <!-- Calendar List -->
+        <div id="cal-items-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: SNS 성과 기록 & 간단 진단                                         -->
+    <!-- ===================================================================== -->
+    <section id="tab-analytics" class="tab-panel hidden space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-sm font-bold text-slate-500">총 도달 / 조회수</p>
+          <p id="kpi-reach" class="text-2xl font-extrabold text-slate-900 mt-1">0회</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-sm font-bold text-slate-500">평균 참여율 (ER)</p>
+          <p id="kpi-er" class="text-2xl font-extrabold text-indigo-600 mt-1">0.0%</p>
+          <p class="text-xs text-slate-400 mt-0.5">(좋아요+저장) ÷ 도달수</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-sm font-bold text-slate-500">문의 / 방문 전환</p>
+          <p id="kpi-conv" class="text-2xl font-extrabold text-emerald-600 mt-1">0건</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <p class="text-sm font-bold text-slate-500">전환 1건당 비용 (CPA)</p>
+          <p id="kpi-cpa" class="text-2xl font-extrabold text-slate-900 mt-1">0원</p>
+          <p id="kpi-spend-sub" class="text-xs text-slate-400 mt-0.5">총 광고비 0원</p>
+        </div>
+      </div>
+
+      <!-- Chart & Diagnostic -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+          <h3 class="text-lg font-extrabold text-slate-900 mb-1">📊 채널별 도달수 &amp; 방문 전환 비교</h3>
+          <p class="text-xs text-slate-500 mb-4">어떤 채널이 실제 손님 방문으로 가장 잘 이어지는지 한눈에 확인하세요.</p>
+          <div class="relative h-64 w-full flex-1">
+            <canvas id="analytics-chart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+          <h3 class="text-lg font-extrabold text-slate-900 border-b border-slate-100 pb-3">🩺 수치 기반 맞춤 마케팅 진단</h3>
+          <div id="analytics-diagnostics" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Editable Metrics Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-lg font-extrabold text-slate-900">채널별 성과 입력표</h3>
+          <button onclick="addMetricRow()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">+ 기록 추가</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[740px]">
+            <thead>
+              <tr class="border-b-2 border-slate-200 text-xs font-bold text-slate-600 bg-slate-50">
+                <th class="py-3 px-3">채널</th>
+                <th class="py-3 px-3">게시물/캠페인명</th>
+                <th class="py-3 px-3 text-right">도달/조회수</th>
+                <th class="py-3 px-3 text-right">반응(좋아요·저장)</th>
+                <th class="py-3 px-3 text-right">문의/방문 전환</th>
+                <th class="py-3 px-3 text-right">광고비(원)</th>
+                <th class="py-3 px-3 text-right">참여율</th>
+                <th class="py-3 px-3 text-center">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: 모두의 공유 광장 (오픈 템플릿 & 6자리 코드 공유)                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-plaza" class="tab-panel hidden space-y-6">
+      <!-- Top Action Cards: Publish to Plaza + Load by 6-Digit Code -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Publish My Plan -->
+        <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-6 text-white shadow-md space-y-4">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-bold">오픈 공유 광장</span>
+            <h2 class="text-xl font-extrabold">내 기획안을 공유 광장에 올리기</h2>
+            <p class="text-sm text-indigo-100">작성한 우리 가게 마케팅 기획안을 다른 사장님·교육생과 공유하고 6자리 코드를 발급받으세요.</p>
+          </div>
+          <label class="flex items-center gap-2.5 bg-white/15 rounded-xl p-3 cursor-pointer border border-white/20">
+            <input type="checkbox" id="plaza-mask-phone" checked class="w-5 h-5 accent-amber-400 rounded cursor-pointer" />
+            <span class="text-sm font-semibold">연락처(전화번호) 자동 가림 처리 (예: 010-****-5678)</span>
+          </label>
+          <button onclick="publishToPlaza()" class="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-base shadow-md transition">
+            🚀 공유 광장에 올리고 6자리 코드 받기
+          </button>
+        </div>
+
+        <!-- Load by 6-Digit Share Code -->
+        <div class="bg-white rounded-2xl border-2 border-indigo-100 p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">교육생 · 컨설팅 배포용</span>
+            <h2 class="text-xl font-extrabold text-slate-900">6자리 공유 코드로 불러오기</h2>
+            <p class="text-sm text-slate-600">강사님이나 동료 사장님에게 전달받은 6자리 코드를 입력하면 해당 기획안을 내 화면으로 바로 가져옵니다.</p>
+          </div>
+          <div class="flex gap-2.5">
+            <input type="text" id="plaza-code-input" maxlength="6" placeholder="6자리 코드 (예: A7K9P2)" class="flex-1 px-4 py-3.5 rounded-xl border-2 border-slate-300 text-lg font-mono font-bold uppercase tracking-widest focus:border-indigo-500 outline-none" />
+            <button onclick="loadBySixDigitCode()" class="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base transition shrink-0">
+              불러오기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filterable Plaza Showcase -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">🌟 모두의 공유 광장 (우수 사례 &amp; 실시간 공유 목록)</h3>
+            <p class="text-sm text-slate-500">마음에 드는 사례의 <strong>[내 가게로 복제해서 바로 쓰기]</strong>를 누르면 내 정보로 즉시 복사됩니다.</p>
+          </div>
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap gap-1.5" id="plaza-filter-bar">
+            <button onclick="setPlazaFilter('전체')" data-cat="전체" class="plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">전체</button>
+            <button onclick="setPlazaFilter('음식점')" data-cat="음식점" class="plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">음식점</button>
+            <button onclick="setPlazaFilter('카페/디저트')" data-cat="카페/디저트" class="plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">카페/디저트</button>
+            <button onclick="setPlazaFilter('미용실/뷰티')" data-cat="미용실/뷰티" class="plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">미용실/뷰티</button>
+            <button onclick="setPlazaFilter('동네상점/청과')" data-cat="동네상점/청과" class="plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">동네상점/청과</button>
+            <button onclick="setPlazaFilter('학원/공방')" data-cat="학원/공방" class="plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">학원/공방</button>
+          </div>
+        </div>
+
+        <div id="plaza-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs sm:text-sm text-slate-500 no-print">
+    우리가게 SNS 마케팅 공유 플랫폼 · 누구나 무료로 바로 작성하고 공유할 수 있습니다.
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- Application Script (Firebase Anonymous Auth + Firestore + Gemini AI)    -->
+  <!-- ======================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let saveTimer = null;
+    let lastIssuedCode = '';
+
+    // Channel Definitions
+    const CHANNEL_DEFS = [
+      { key: 'instagram', label: '인스타그램', icon: '📸' },
+      { key: 'naver', label: '네이버 플레이스·블로그', icon: '🟢' },
+      { key: 'karrot', label: '당근마켓', icon: '🥕' },
+      { key: 'shorts', label: '유튜브 쇼츠', icon: '🎬' },
+      { key: 'kakao', label: '카카오채널', icon: '💬' }
+    ];
+
+    // Built-in Industry Presets (1-Second Sample + Plaza Showcase)
+    const INDUSTRY_SAMPLES = {
+      restaurant: {
+        id: 'BUILTIN-REST01',
+        isBuiltin: true,
+        profile: {
+          name: '할매손 진국 돼지국밥',
+          category: '음식점',
+          region: '청주 가경동',
+          address: '충북 청주시 흥덕구 가경로 45 (가게 앞 무료주차 6대)',
+          phone: '043-234-5678',
+          hours: '매일 09:00~21:30 (브레이크타임 없음)',
+          signature: '얼큰 돼지국밥(9,500원), 수육백반(12,000원)',
+          usp: '매일 새벽 5시 국내산 사골을 12시간 푹 고아 잡내 없이 깊고 진한 국물, 겉절이 김치 매일 직접 담금',
+          target: '점심시간 인근 직장인, 해장 찾는 동네 주민, 주말 가족 외식 손님',
+          offer: 'SNS 보고 오셨다고 말씀하시면 사리 또는 음료수 1병 무료 서비스',
+          keywords: '가경동맛집, 청주국밥맛집, 가경동점심추천, 청주해장국',
+          tone: 'neighbor',
+          channels: { instagram: true, naver: true, karrot: true, shorts: false, kakao: false }
+        },
+        metrics: [
+          { id: 1, channel: '네이버소식', title: '매일 담그는 겉절이 & 주차 안내', reach: 1850, engagement: 92, conversions: 34, spend: 0 },
+          { id: 2, channel: '당근마켓', title: '가경동 이웃 음료수 무료 쿠폰', reach: 1420, engagement: 118, conversions: 41, spend: 20000 },
+          { id: 3, channel: '인스타그램', title: '보글보글 국밥 15초 영상', reach: 3100, engagement: 215, conversions: 19, spend: 0 }
+        ]
+      },
+      cafe: {
+        id: 'BUILTIN-CAFE02',
+        isBuiltin: true,
+        profile: {
+          name: '온기 로스터리 & 소금빵',
+          category: '카페/디저트',
+          region: '청주 성안길',
+          address: '충북 청주시 상당구 성안로 88 1층 (건물 뒤 2시간 무료주차)',
+          phone: '043-255-1234',
+          hours: '매일 10:00~22:00 (매주 월요일 휴무)',
+          signature: '프랑스 버터 소금빵(3,800원), 온기 크림라떼(5,800원)',
+          usp: '매일 아침 9시 30분 갓 구워내는 겉바속촉 소금빵과 직접 로스팅한 고소한 스페셜티 원두',
+          target: '2030 직장인, 주말 성안길 데이트 커플, 빵지순례 방문객',
+          offer: '인스타그램 팔로우 인증 시 아메리카노 1,000원 할인',
+          keywords: '성안길카페, 청주디저트맛집, 청주소금빵, 성안길데이트',
+          tone: 'warm',
+          channels: { instagram: true, naver: true, karrot: true, shorts: true, kakao: false }
+        },
+        metrics: [
+          { id: 1, channel: '인스타그램', title: '갓 구운 소금빵 클로즈업 피드', reach: 2450, engagement: 210, conversions: 28, spend: 0 },
+          { id: 2, channel: '릴스/쇼츠', title: '소금빵 반 가르는 ASMR 15초', reach: 6800, engagement: 490, conversions: 37, spend: 30000 },
+          { id: 3, channel: '당근마켓', title: '동네 주민 오후 타임 할인', reach: 980, engagement: 74, conversions: 24, spend: 15000 }
+        ]
+      },
+      beauty: {
+        id: 'BUILTIN-BTY03',
+        isBuiltin: true,
+        profile: {
+          name: '결헤어 살롱',
+          category: '미용실/뷰티',
+          region: '청주 율량동',
+          address: '충북 청주시 청원구 율량로 201 2층 (상가 지하 무료주차)',
+          phone: '043-211-8899',
+          hours: '화~일 10:00~20:00 (매주 월요일 정기휴무)',
+          signature: '손상없는 복구 C컬펌(99,000원), 퍼스널 컬러 염색(79,000원)',
+          usp: '1:1 원장님 직접 시술로 대기 시간 최소화, 두피 보호제 무료 도포 및 1주일 무료 A/S 보장',
+          target: '율량동 거주 3040 여성, 출근 전 빠른 스타일링을 원하는 직장인',
+          offer: '네이버 첫 예약 시 20% 할인 + 미니 헤어에센스 증정',
+          keywords: '율량동미용실, 청주복구펌, 율량동머리잘하는곳, 청주레이어드컷',
+          tone: 'expert',
+          channels: { instagram: true, naver: true, karrot: true, shorts: false, kakao: true }
+        },
+        metrics: [
+          { id: 1, channel: '인스타그램', title: '시술 전후 비포애프터 사진', reach: 1950, engagement: 148, conversions: 16, spend: 0 },
+          { id: 2, channel: '네이버소식', title: '첫 방문 20% 할인 예약 안내', reach: 2200, engagement: 110, conversions: 29, spend: 25000 }
+        ]
+      },
+      market: {
+        id: 'BUILTIN-MKT04',
+        isBuiltin: true,
+        profile: {
+          name: '싱싱달콤 우리동네 과일가게',
+          category: '동네상점/청과',
+          region: '청주 산남동',
+          address: '충북 청주시 서원구 산남로 72 1층 (부영아파트 정문 앞)',
+          phone: '010-5555-7788',
+          hours: '매일 09:30~21:00 (연중무휴)',
+          signature: '고당도 성주 참외 1바구니(9,900원), 제철 딸기 1팩(8,500원)',
+          usp: '매일 새벽 농수산물시장 직접 경매로 당도 선별, 맛없으면 100% 무료 교환 보장',
+          target: '산남동 아파트 단지 주부님, 아이 간식 찾는 부모님',
+          offer: '당근 단골 맺고 방문 시 제철 과일 맛보기 1봉지 무료 증정',
+          keywords: '산남동과일가게, 청주과일맛집, 산남동당근단골, 청주과일바구니',
+          tone: 'neighbor',
+          channels: { instagram: false, naver: true, karrot: true, shorts: false, kakao: true }
+        },
+        metrics: [
+          { id: 1, channel: '당근마켓', title: '오늘 새벽 들어온 꿀수박 특가', reach: 2680, engagement: 245, conversions: 62, spend: 10000 },
+          { id: 2, channel: '카톡/문자', title: '단골 고객 주말 깜짝 공동구매', reach: 450, engagement: 120, conversions: 48, spend: 0 }
+        ]
+      },
+      academy: {
+        id: 'BUILTIN-ACD05',
+        isBuiltin: true,
+        profile: {
+          name: '손끝 감성 도자기·원데이 공방',
+          category: '학원/공방',
+          region: '청주 수암골',
+          address: '충북 청주시 상당구 수암로 34 2층',
+          phone: '010-3344-9900',
+          hours: '수~일 11:00~20:00 (월·화 휴무, 100% 예약제)',
+          signature: '커플 머그컵 원데이 클래스(1인 45,000원), 키즈 흙놀이 체험(35,000원)',
+          usp: '초보자도 2시간 만에 나만의 예쁜 그릇 완성, 웰컴 티 제공 및 완성품 무료 택배 발송 가능',
+          target: '주말 이색 데이트 커플, 아이와 체험활동 찾는 부모님, 직장인 취미반',
+          offer: '2인 이상 동시 예약 시 1인당 5,000원 즉시 할인',
+          keywords: '청주원데이클래스, 청주도자기공방, 수암골데이트, 청주이색체험',
+          tone: 'trendy',
+          channels: { instagram: true, naver: true, karrot: false, shorts: true, kakao: true }
+        },
+        metrics: [
+          { id: 1, channel: '릴스/쇼츠', title: '물레 돌리며 컵 만드는 15초 영상', reach: 5400, engagement: 380, conversions: 22, spend: 20000 },
+          { id: 2, channel: '네이버소식', title: '주말 원데이 클래스 잔여석 안내', reach: 1650, engagement: 88, conversions: 18, spend: 0 }
+        ]
+      }
+    };
+
+    function getEmptyState() {
+      return {
+        profile: {
+          name: '',
+          category: '음식점',
+          region: '',
+          address: '',
+          phone: '',
+          hours: '',
+          signature: '',
+          usp: '',
+          target: '',
+          offer: '',
+          keywords: '',
+          tone: 'neighbor',
+          channels: { instagram: true, naver: true, karrot: true, shorts: false, kakao: false }
+        },
+        calendar: [],
+        metrics: [
+          { id: 1, channel: '인스타그램', title: '대표 메뉴 소개 피드', reach: 1200, engagement: 85, conversions: 12, spend: 0 },
+          { id: 2, channel: '당근마켓', title: '우리 동네 방문 할인 소식', reach: 950, engagement: 72, conversions: 19, spend: 15000 }
+        ]
+      };
+    }
+
+    let appState = getEmptyState();
+    let currentTab = 'profile';
+    let studioChannel = 'instagram';
+    let currentHashtags = [];
+    let analyticsChart = null;
+    let plazaItems = [];
+    let plazaFilter = '전체';
+
+    // =========================================================================
+    // Utilities (Toast, Confirm Modal, Safe Clipboard)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+      el.className = `${cls} px-4 py-3.5 rounded-xl shadow-xl text-sm font-bold transition-all duration-300 translate-y-2 opacity-0`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      document.getElementById('confirm-cancel-btn').onclick = close;
+      document.getElementById('confirm-ok-btn').onclick = () => { close(); onOk(); };
+    }
+
+    function copyText(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) showToast(successMsg || '복사되었습니다!', 'success');
+        else showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.', 'error');
+      } catch (e) {
+        showToast('복사 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function maskPhoneNumber(phone) {
+      if (!phone) return '';
+      return phone.replace(/(\d{2,3})[-.\s]?(\d{3,4})[-.\s]?(\d{4})/g, '$1-****-$3');
+    }
+
+    function generateSixDigitCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return code;
+    }
+
+    // =========================================================================
+    // Cloud Auto-Save (Firestore Private User Workspace - Zero Login Required)
+    // =========================================================================
+    function setCloudStatus(text, isOk = true) {
+      const badge = document.getElementById('cloud-status-badge');
+      const label = document.getElementById('cloud-status-text');
+      if (!badge || !label) return;
+      label.textContent = text;
+      badge.className = isOk
+        ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+    }
+
+    function autoSaveState() {
+      if (!currentUser || !db) return;
+      setCloudStatus('저장 중...', false);
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'workspace', 'current');
+          await setDoc(ref, { ...appState, updatedAt: Date.now() }, { merge: true });
+          setCloudStatus('자동 저장됨', true);
+        } catch (err) {
+          console.error('Auto-save error:', err);
+          setCloudStatus('임시 모드', false);
+        }
+      }, 500);
+    }
+
+    // =========================================================================
+    // Navigation & Quick Bar Actions
+    // =========================================================================
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-indigo-600', 'text-indigo-700', 'font-bold');
+        btn.classList.add('border-transparent', 'text-slate-600', 'font-semibold');
+      });
+      const active = document.getElementById(`tab-btn-${tabId}`);
+      active.classList.remove('border-transparent', 'text-slate-600', 'font-semibold');
+      active.classList.add('border-indigo-600', 'text-indigo-700', 'font-bold');
+
+      if (tabId === 'studio') generateSmartTemplate();
+      if (tabId === 'calendar') renderCalendar();
+      if (tabId === 'analytics') renderAnalytics();
+      if (tabId === 'plaza') renderPlazaCards();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyIndustrySample(key) {
+      if (!key || !INDUSTRY_SAMPLES[key]) return;
+      const sample = JSON.parse(JSON.stringify(INDUSTRY_SAMPLES[key]));
+      appState.profile = sample.profile;
+      appState.metrics = sample.metrics;
+      if (appState.calendar.length === 0) autoFillTwoWeekPlan(true);
+      populateProfileUI();
+      autoSaveState();
+      if (currentTab === 'studio') generateSmartTemplate();
+      if (currentTab === 'calendar') renderCalendar();
+      if (currentTab === 'analytics') renderAnalytics();
+      document.getElementById('quick-sample-select').value = '';
+      showToast(`'${sample.profile.name}' 샘플이 1초 만에 적용되었습니다!`, 'success');
+    }
+
+    function copyAllForHWP() {
+      const p = appState.profile;
+      const activeCh = CHANNEL_DEFS.filter(c => p.channels[c.key]).map(c => c.label).join(', ') || '미선택';
+      const lines = [
+        `[우리가게 SNS 마케팅 기획서]`,
+        ``,
+        `1. 매장 기본 정보`,
+        `• 가게명: ${p.name || '(미입력)'}`,
+        `• 업종 / 지역: ${p.category} / ${p.region || '(미입력)'}`,
+        `• 주소: ${p.address || '(미입력)'}`,
+        `• 연락처: ${p.phone || '(미입력)'}`,
+        `• 영업시간: ${p.hours || '(미입력)'}`,
+        ``,
+        `2. 마케팅 핵심 전략`,
+        `• 대표 상품/메뉴: ${p.signature || '(미입력)'}`,
+        `• 차별화 강점(USP): ${p.usp || '(미입력)'}`,
+        `• 주 타겟 고객: ${p.target || '(미입력)'}`,
+        `• 방문 혜택: ${p.offer || '(미입력)'}`,
+        `• 검색 키워드: ${p.keywords || '(미입력)'}`,
+        `• 운영 채널: ${activeCh}`,
+        ``,
+        `3. 2주 발행 캘린더 (${appState.calendar.length}건)`
+      ];
+      appState.calendar.forEach(c => {
+        const st = c.status === 'done' ? '완료' : c.status === 'working' ? '제작중' : '기획';
+        lines.push(`• [${c.date}] (${c.channel}) ${c.title} - ${st}`);
+      });
+      copyText(lines.join('\n'), '한글(HWP)·카톡 붙여넣기용 전체 기획서가 복사되었습니다!');
+    }
+
+    function requestResetAll() {
+      showConfirm('새로 작성하기', '현재 입력된 매장 정보와 캘린더를 모두 비우고 새로 시작할까요?', () => {
+        appState = getEmptyState();
+        populateProfileUI();
+        autoSaveState();
+        if (currentTab === 'studio') generateSmartTemplate();
+        if (currentTab === 'calendar') renderCalendar();
+        if (currentTab === 'analytics') renderAnalytics();
+        showToast('깨끗하게 초기화되었습니다.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // TAB 1: Profile UI
+    // =========================================================================
+    function populateProfileUI() {
+      const p = appState.profile;
+      document.getElementById('f-name').value = p.name || '';
+      document.getElementById('f-category').value = p.category || '음식점';
+      document.getElementById('f-region').value = p.region || '';
+      document.getElementById('f-address').value = p.address || '';
+      document.getElementById('f-phone').value = p.phone || '';
+      document.getElementById('f-hours').value = p.hours || '';
+      document.getElementById('f-signature').value = p.signature || '';
+      document.getElementById('f-usp').value = p.usp || '';
+      document.getElementById('f-target').value = p.target || '';
+      document.getElementById('f-offer').value = p.offer || '';
+      document.getElementById('f-keywords').value = p.keywords || '';
+      document.getElementById('f-tone').value = p.tone || 'neighbor';
+
+      renderChannelCheckboxes();
+      updateCompleteness();
+    }
+
+    function renderChannelCheckboxes() {
+      const grid = document.getElementById('channel-checkbox-grid');
+      grid.innerHTML = CHANNEL_DEFS.map(ch => {
+        const checked = Boolean(appState.profile.channels[ch.key]);
+        return `
+          <label class="flex items-center gap-2.5 p-3.5 rounded-xl border-2 cursor-pointer transition ${checked ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChannel('${ch.key}', this.checked)" class="w-5 h-5 accent-indigo-600 rounded cursor-pointer shrink-0" />
+            <span class="text-sm font-bold text-slate-800">${ch.icon} ${ch.label}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleChannel(key, isChecked) {
+      appState.profile.channels[key] = isChecked;
+      renderChannelCheckboxes();
+      updateCompleteness();
+      autoSaveState();
+    }
+
+    function syncProfile() {
+      const p = appState.profile;
+      p.name = document.getElementById('f-name').value.trim();
+      p.category = document.getElementById('f-category').value;
+      p.region = document.getElementById('f-region').value.trim();
+      p.address = document.getElementById('f-address').value.trim();
+      p.phone = document.getElementById('f-phone').value.trim();
+      p.hours = document.getElementById('f-hours').value.trim();
+      p.signature = document.getElementById('f-signature').value.trim();
+      p.usp = document.getElementById('f-usp').value.trim();
+      p.target = document.getElementById('f-target').value.trim();
+      p.offer = document.getElementById('f-offer').value.trim();
+      p.keywords = document.getElementById('f-keywords').value.trim();
+      p.tone = document.getElementById('f-tone').value;
+
+      updateCompleteness();
+      autoSaveState();
+    }
+
+    function updateCompleteness() {
+      const p = appState.profile;
+      document.getElementById('header-store-badge').textContent = p.name ? `${p.name} (${p.category})` : '새 매장 작성중';
+
+      const fields = [p.name, p.region, p.address, p.hours, p.signature, p.usp, p.target, p.offer, p.keywords];
+      const filled = fields.filter(v => v && v.trim().length > 0).length;
+      const pct = Math.round((filled / fields.length) * 100);
+      document.getElementById('completeness-pct').textContent = `${pct}%`;
+      document.getElementById('completeness-bar').style.width = `${pct}%`;
+      document.getElementById('completeness-hint').textContent = pct >= 80
+        ? '아주 훌륭합니다! 이제 2단계에서 SNS 홍보 글을 바로 만들어 보세요.'
+        : '대표 메뉴, 강점, 방문 혜택까지 채우면 홍보 글이 훨씬 자연스러워집니다.';
+    }
+
+    // =========================================================================
+    // TAB 2: SNS Content Studio + Gemini AI Polish
+    // =========================================================================
+    function selectStudioChannel(ch) {
+      studioChannel = ch;
+      document.querySelectorAll('.studio-ch-btn').forEach(btn => {
+        if (btn.dataset.ch === ch) {
+          btn.className = `studio-ch-btn ${ch === 'kakao' ? 'sm:col-span-2' : ''} px-3.5 py-3 rounded-xl text-sm font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-800 text-left transition`;
+        } else {
+          const isKakao = btn.dataset.ch === 'kakao';
+          btn.className = `studio-ch-btn ${isKakao ? 'sm:col-span-2' : ''} px-3.5 py-3 rounded-xl text-sm font-semibold border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-left transition`;
+        }
+      });
+      generateSmartTemplate();
+    }
+
+    function buildHashtags() {
+      const p = appState.profile;
+      const clean = (s) => (s || '').replace(/[^가-힣a-zA-Z0-9]/g, '');
+      const regionMain = clean((p.region || '우리동네').split(/[\s,]+/)[0]);
+      const storeClean = clean(p.name || '우리가게');
+      const catClean = clean(p.category.split('/')[0]);
+      const userKw = (p.keywords || '').split(',').map(k => '#' + clean(k)).filter(k => k.length > 2);
+
+      const defaults = [
+        `#${regionMain}맛집`,
+        `#${regionMain}${catClean}`,
+        `#${storeClean}`,
+        `#${regionMain}추천`,
+        `#동네핫플`,
+        `#소상공인응원`,
+        `#오늘의추천`
+      ];
+      return [...new Set([...userKw, ...defaults])].slice(0, 12);
+    }
+
+    function generateSmartTemplate() {
+      const p = appState.profile;
+      const store = p.name || '[우리 가게]';
+      const region = p.region || '[우리 동네]';
+      const sig = p.signature || '[대표 상품/메뉴]';
+      const usp = p.usp || '정성을 다해 준비한 좋은 품질과 친절한 서비스';
+      const offer = p.offer || '방문 시 기분 좋은 특별 혜택 제공';
+      const hours = p.hours || '영업시간 문의';
+      const addr = p.address || region;
+      const phone = p.phone ? `\n📞 문의/예약: ${p.phone}` : '';
+      const extra = document.getElementById('studio-extra').value.trim();
+      const theme = document.getElementById('studio-theme').value;
+
+      const intros = {
+        neighbor: `안녕하세요! ${region} 이웃님들과 함께하는 ${store}입니다 😊`,
+        expert: `${region} ${p.category} 전문, ${store}에서 정중히 인사드립니다.`,
+        warm: `바쁜 하루 속 작은 여유가 필요할 때, ${region}의 따뜻한 공간 ${store}입니다 ✨`,
+        trendy: `${region}에서 요즘 난리 난 곳?! 🔥 아직 안 와보셨다면 주목해 주세요!`
+      };
+
+      const bodies = {
+        signature: `오늘 자신 있게 소개해 드릴 대표 상품은 바로 [${sig}]입니다.\n${usp} 덕분에 한 번 찾아주신 분들이 단골이 되어주고 계세요.`,
+        event: `그동안 아껴주신 성원에 보답하고자 특별한 이벤트를 준비했습니다! 🎉\n🎁 혜택: ${offer}\n대표 상품 [${sig}]와 함께 기분 좋은 혜택 꼭 챙겨가세요.`,
+        offpeak: `붐비는 시간을 피해 여유롭게 이용하고 싶으신가요?\n평일 한적한 시간대에 방문하시면 더욱 편안하게 [${sig}]를 즐기실 수 있습니다.`,
+        story: `매일 아침 문을 열며 가장 중요하게 생각하는 것은 변함없는 정직함입니다.\n${usp} — 오늘도 정성껏 준비해 두었습니다.`
+      };
+
+      let text = '';
+      let tip = '';
+      let cuts = [];
+
+      if (studioChannel === 'instagram') {
+        tip = '인스타그램 피드: 첫 2줄에 시선을 끄는 문구, 하단에 영업시간·위치·혜택을 배치했습니다.';
+        cuts = [
+          `1컷(표지): [${sig}]를 밝은 자연광에서 45도 각도로 가장 먹음직/예쁘게 근접 촬영`,
+          `2컷(매력): 만드는 과정이나 매장 내부의 깔끔하고 따뜻한 분위기 촬영`,
+          `3컷(정보): 매장 입구 간판 사진 또는 방문 혜택 안내 문구 이미지`
+        ];
+        text = `${intros[p.tone]}\n\n${bodies[theme]}${extra ? '\n\n💡 ' + extra : ''}\n\n━━━━━━━━━━━━━━\n📍 위치: ${addr}\n⏰ 시간: ${hours}${phone}\n🎁 혜택: ${offer}\n━━━━━━━━━━━━━━\n\n저장해 두셨다가 ${region} 오실 때 꼭 들러주세요! 💛`;
+      } else if (studioChannel === 'reels') {
+        tip = '릴스/쇼츠 15초 대본: 초반 3초 시선 고정(후킹) + 빠른 장면 전환이 핵심입니다.';
+        cuts = [
+          `0~3초(후킹): [${sig}]를 손으로 들거나 클로즈업하며 가장 시선을 끄는 순간 촬영`,
+          `3~10초(과정): 정성스럽게 준비하는 손길 2~3컷을 짧게(2초씩) 이어 붙이기`,
+          `10~15초(마무리): 사장님 환한 미소 또는 매장 간판과 함께 혜택 자막 넣기`
+        ];
+        text = `[🎬 15초 숏폼 촬영 대본 - ${store}]\n\n▶ 0~3초 (시선 고정)\n- 자막: "${region}에서 여기 모르면 손해!"\n- 화면: [${sig}] 초근접 샷\n\n▶ 3~10초 (매력 어필)\n- 자막: "${usp.slice(0, 35)}"\n- 화면: 준비 과정 & 매장 전경 빠르게 전환\n\n▶ 10~15초 (방문 유도)\n- 자막: "${offer}"\n- 화면: 매장 간판 & 오시는 길\n${extra ? '\n💡 추가 포인트: ' + extra : ''}`;
+      } else if (studioChannel === 'naver') {
+        tip = '네이버 블로그/플레이스 소식: 지역 검색 키워드를 제목과 본문에 자연스럽게 넣었습니다.';
+        cuts = [
+          `1컷(외관): 길에서 한눈에 알아볼 수 있는 매장 간판과 주차장 안내 사진`,
+          `2컷(대표): [${sig}] 전체 구성과 가격표가 잘 보이는 선명한 가로 사진`,
+          `3컷(디테일): 우리 가게만의 강점(${usp.slice(0, 18)}...)이 드러나는 클로즈업`
+        ];
+        text = `[제목] ${region} ${p.category} 추천, '${store}' 대표 상품 및 방문 혜택 안내\n\n${intros[p.tone]}\n\n1. ${store}의 자랑\n${bodies[theme]}\n${extra ? '\n2. 오늘의 특별 공지\n' + extra + '\n' : ''}\n3. 방문 전 확인 사항\n• 대표 상품: ${sig}\n• 주소: ${addr}\n• 영업시간: ${hours}${phone}\n• 방문 혜택: ${offer}\n\n네이버 플레이스 '알림받기'를 눌러두시면 새로운 소식을 가장 먼저 받아보실 수 있습니다.`;
+      } else if (studioChannel === 'karrot') {
+        tip = '당근마켓 동네소식: 동네 이웃에게 말 걸듯 친근하게, 혜택을 맨 위에 강조했습니다.';
+        cuts = [
+          `1컷(실물): 과한 보정 없이 정직하게 찍은 [${sig}] 실물 사진`,
+          `2컷(거리): 동네 주민이 단번에 위치를 알 수 있는 매장 앞 골목/건물 사진`,
+          `3컷(혜택): 오늘의 할인이나 서비스 품목이 잘 보이는 사진`
+        ];
+        text = `🥕 ${region} 이웃님들, 안녕하세요! ${store}입니다.\n\n🎁 당근 보고 오신 이웃님 혜택\n👉 ${offer}\n\n${bodies[theme]}${extra ? '\n\n📢 ' + extra : ''}\n\n가볍게 지나가실 때 편하게 들러주세요!\n📍 ${addr}\n⏰ ${hours}${phone}`;
+      } else {
+        tip = '카톡/문자 단골 안내문: 한 화면에 읽히도록 짧고 명확하게 정리했습니다.';
+        cuts = [
+          `1컷(대표): 카톡 미리보기에서 한눈에 들어오는 정사각형 대표 상품 사진`,
+          `2컷(쿠폰): "단골 고객 전용 혜택" 문구가 적힌 깔끔한 안내 이미지`,
+          `3컷(약도): 주차나 예약 방법이 적힌 간단한 안내 컷`
+        ];
+        text = `[${store}] 단골 고객님께 전하는 소식 💌\n\n${intros[p.tone]}\n\n${bodies[theme]}${extra ? '\n\n★ ' + extra : ''}\n\n🎁 단골 혜택: ${offer}\n⏰ 영업시간: ${hours}\n📍 위치: ${addr}${phone}\n\n언제든 편하게 문의해 주세요. 감사합니다!`;
+      }
+
+      document.getElementById('studio-output').value = text;
+      document.getElementById('studio-tip-text').textContent = tip;
+      document.getElementById('studio-3cut-guide').innerHTML = cuts.map(c => `<li>${escapeHtml(c)}</li>`).join('');
+
+      currentHashtags = buildHashtags();
+      document.getElementById('studio-hashtag-list').innerHTML = currentHashtags.map(t =>
+        `<span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold">${escapeHtml(t)}</span>`
+      ).join('');
+
+      updatePhonePreview();
+    }
+
+    // Gemini API Integration with Exponential Backoff & Safe Fallback
+    async function polishWithGeminiAI() {
+      const btn = document.getElementById('btn-ai-polish');
+      const label = document.getElementById('ai-btn-label');
+      const p = appState.profile;
+      const currentDraft = document.getElementById('studio-output').value;
+
+      btn.disabled = true;
+      label.textContent = '⏳ AI가 맞춤 문구를 다듬는 중...';
+
+      const channelNames = {
+        instagram: '인스타그램 피드',
+        reels: '릴스/쇼츠 15초 촬영 대본',
+        naver: '네이버 블로그/스마트플레이스 소식',
+        karrot: '당근마켓 동네소식',
+        kakao: '카카오톡/문자 단골 안내문'
+      };
+
+      const systemPrompt = "당신은 대한민국 소상공인 전문 SNS 마케팅 카피라이터입니다. 고객이 바로 복사해서 올릴 수 있도록 자연스럽고 진정성 있으며, 가독성 좋게 줄바꿈과 적절한 이모지를 활용해 한국어로 작성하세요. 마크다운 별표(**)는 쓰지 마세요.";
+      const userPrompt = `아래 매장 정보를 바탕으로 [${channelNames[studioChannel]}] 게시물을 더 매력적이고 설득력 있게 새로 써주세요.\n\n- 가게명: ${p.name || '우리 가게'}\n- 업종/지역: ${p.category} / ${p.region || '우리 동네'}\n- 대표상품: ${p.signature || '대표 메뉴'}\n- 강점(USP): ${p.usp || '정성스러운 서비스'}\n- 타겟고객: ${p.target || '동네 손님'}\n- 방문혜택: ${p.offer || '방문 혜택'}\n- 영업시간/주소: ${p.hours} / ${p.address}\n- 현재 초안 참고:\n${currentDraft}`;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      let aiText = null;
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('API Error');
+          const data = await res.json();
+          const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (candidateText) {
+            aiText = candidateText.trim();
+            break;
+          }
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          }
+        }
+      }
+
+      if (aiText) {
+        document.getElementById('studio-output').value = aiText;
+        updatePhonePreview();
+        showToast('✨ AI가 우리 가게 맞춤 문구로 다듬었습니다!', 'success');
+      } else {
+        generateSmartTemplate();
+        showToast('내장 스마트 템플릿으로 안정적으로 초안을 생성했습니다.', 'info');
+      }
+
+      btn.disabled = false;
+      label.textContent = '✨ AI 맞춤 문구 다듬기/새로쓰기';
+    }
+
+    function updatePhonePreview() {
+      const p = appState.profile;
+      document.getElementById('pv-avatar').textContent = (p.name || '가').charAt(0);
+      document.getElementById('pv-name').textContent = p.name || '우리 가게';
+      document.getElementById('pv-region').textContent = p.region || '우리 동네';
+      document.getElementById('pv-photo-label').textContent = `${p.signature ? p.signature.split(',')[0] : '대표 상품/메뉴'} 사진`;
+      document.getElementById('pv-body').textContent = document.getElementById('studio-output').value;
+    }
+
+    function copyHashtagsOnly() {
+      copyText(currentHashtags.join(' '), '추천 해시태그가 복사되었습니다!');
+    }
+
+    function copyStudioText(forHWP) {
+      const body = document.getElementById('studio-output').value;
+      if (forHWP) {
+        const cleanLines = body.split('\n').map(l => l.trim()).filter(Boolean).map(l => `• ${l}`).join('\n');
+        const hwpText = `[SNS 홍보 문구 초안]\n${cleanLines}\n\n[추천 해시태그]\n• ${currentHashtags.join(' ')}`;
+        copyText(hwpText, '한글(HWP) 붙여넣기용 깔끔한 불릿 형태로 복사되었습니다!');
+      } else {
+        copyText(`${body}\n\n${currentHashtags.join(' ')}`, '본문과 해시태그가 모두 복사되었습니다!');
+      }
+    }
+
+    function registerDraftToCalendar() {
+      const chMap = { instagram: '인스타그램', reels: '릴스/쇼츠', naver: '네이버소식', karrot: '당근마켓', kakao: '카톡/문자' };
+      const themeEl = document.getElementById('studio-theme');
+      const title = `[스튜디오] ${themeEl.options[themeEl.selectedIndex].text}`;
+      const today = new Date().toISOString().split('T')[0];
+      appState.calendar.push({ id: Date.now(), date: today, channel: chMap[studioChannel] || '인스타그램', title, status: 'planned' });
+      autoSaveState();
+      showToast('2주 캘린더에 일정이 등록되었습니다!', 'success');
+    }
+
+    // =========================================================================
+    // TAB 3: 2-Week Calendar
+    // =========================================================================
+    function toggleCalForm() {
+      const f = document.getElementById('cal-add-form');
+      f.classList.toggle('hidden');
+      if (!document.getElementById('cal-input-date').value) {
+        document.getElementById('cal-input-date').value = new Date().toISOString().split('T')[0];
+      }
+    }
+
+    function addCalItem() {
+      const date = document.getElementById('cal-input-date').value || new Date().toISOString().split('T')[0];
+      const channel = document.getElementById('cal-input-ch').value;
+      const title = document.getElementById('cal-input-title').value.trim();
+      if (!title) { showToast('올릴 내용(제목)을 입력해 주세요.', 'error'); return; }
+      appState.calendar.push({ id: Date.now(), date, channel, title, status: 'planned' });
+      document.getElementById('cal-input-title').value = '';
+      autoSaveState();
+      renderCalendar();
+      showToast('새 일정이 추가되었습니다.', 'success');
+    }
+
+    function autoFillTwoWeekPlan(silent = false) {
+      const p = appState.profile;
+      const sig = p.signature ? p.signature.split(',')[0] : '대표 상품';
+      const region = p.region || '우리 동네';
+      const base = new Date();
+      const d = (offset) => { const x = new Date(base); x.setDate(x.getDate() + offset); return x.toISOString().split('T')[0]; };
+
+      const items = [
+        { id: Date.now() + 1, date: d(1), channel: '인스타그램', title: `${sig} 클로즈업 사진 & 매장 강점 소개`, status: 'planned' },
+        { id: Date.now() + 2, date: d(3), channel: '당근마켓', title: `${region} 이웃 전용 방문 혜택 쿠폰 소식`, status: 'planned' },
+        { id: Date.now() + 3, date: d(5), channel: '릴스/쇼츠', title: `15초 숏폼: ${sig} 준비 과정 & 현장감 영상`, status: 'planned' },
+        { id: Date.now() + 4, date: d(8), channel: '네이버소식', title: `영업시간·주차 안내 및 추천 메뉴 가이드`, status: 'planned' },
+        { id: Date.now() + 5, date: d(10), channel: '카톡/문자', title: `단골 고객 감사 인사 & 주말 특별 혜택 안내`, status: 'planned' },
+        { id: Date.now() + 6, date: d(13), channel: '인스타그램', title: `손님 후기 소개 & 평일 여유 시간 방문 추천`, status: 'planned' }
+      ];
+      appState.calendar = [...appState.calendar, ...items];
+      autoSaveState();
+      if (!silent) {
+        renderCalendar();
+        showToast('2주 맞춤 발행 플랜 6건이 자동으로 채워졌습니다!', 'success');
+      }
+    }
+
+    function cycleCalStatus(id) {
+      const item = appState.calendar.find(x => x.id === id);
+      if (!item) return;
+      const order = ['planned', 'working', 'done'];
+      item.status = order[(order.indexOf(item.status) + 1) % order.length];
+      autoSaveState();
+      renderCalendar();
+    }
+
+    function removeCalItem(id) {
+      appState.calendar = appState.calendar.filter(x => x.id !== id);
+      autoSaveState();
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const sorted = [...appState.calendar].sort((a, b) => a.date.localeCompare(b.date));
+      const c = { planned: 0, working: 0, done: 0 };
+      sorted.forEach(x => { if (c[x.status] !== undefined) c[x.status]++; });
+      const pct = sorted.length > 0 ? Math.round((c.done / sorted.length) * 100) : 0;
+
+      document.getElementById('cal-stats-pills').innerHTML = `
+        <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700">전체 ${sorted.length}</span>
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800">기획 ${c.planned}</span>
+        <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800">제작중 ${c.working}</span>
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">발행완료 ${c.done}</span>
+      `;
+      document.getElementById('cal-progress-pct').textContent = `${pct}%`;
+      document.getElementById('cal-progress-bar').style.width = `${pct}%`;
+
+      const list = document.getElementById('cal-items-list');
+      if (sorted.length === 0) {
+        list.innerHTML = `<div class="text-center py-12 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 text-slate-500 font-semibold">아직 일정이 없습니다. 위쪽 <strong>[✨ 2주 맞춤 발행 플랜 자동 생성]</strong> 버튼을 눌러보세요!</div>`;
+        return;
+      }
+
+      const stMeta = {
+        planned: { label: '기획', cls: 'bg-amber-50 text-amber-800 border-amber-300' },
+        working: { label: '제작중', cls: 'bg-blue-50 text-blue-800 border-blue-300' },
+        done: { label: '발행완료 ✓', cls: 'bg-emerald-50 text-emerald-800 border-emerald-300' }
+      };
+
+      list.innerHTML = sorted.map(item => {
+        const st = stMeta[item.status] || stMeta.planned;
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-200 transition">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-xs font-extrabold text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">${escapeHtml(item.date)}</span>
+              <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-lg">${escapeHtml(item.channel)}</span>
+              <span class="text-base font-bold ${item.status === 'done' ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(item.title)}</span>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-auto">
+              <button onclick="cycleCalStatus(${item.id})" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition ${st.cls}">${st.label}</button>
+              <button onclick="removeCalItem(${item.id})" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="삭제">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB 4: Analytics & Diagnostics
+    // =========================================================================
+    function addMetricRow() {
+      appState.metrics.push({ id: Date.now(), channel: '인스타그램', title: '새 홍보 게시물', reach: 1000, engagement: 70, conversions: 10, spend: 0 });
+      autoSaveState();
+      renderAnalytics();
+    }
+
+    function updateMetric(idx, field, val) {
+      if (!appState.metrics[idx]) return;
+      appState.metrics[idx][field] = val;
+      autoSaveState();
+      renderAnalytics();
+    }
+
+    function removeMetric(idx) {
+      appState.metrics.splice(idx, 1);
+      autoSaveState();
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      let tReach = 0, tEng = 0, tConv = 0, tSpend = 0;
+      const byCh = {};
+      appState.metrics.forEach(r => {
+        const reach = Number(r.reach) || 0, eng = Number(r.engagement) || 0, conv = Number(r.conversions) || 0, spend = Number(r.spend) || 0;
+        tReach += reach; tEng += eng; tConv += conv; tSpend += spend;
+        if (!byCh[r.channel]) byCh[r.channel] = { reach: 0, conv: 0 };
+        byCh[r.channel].reach += reach;
+        byCh[r.channel].conv += conv;
+      });
+
+      const er = tReach > 0 ? (tEng / tReach) * 100 : 0;
+      const cpa = tConv > 0 ? Math.round(tSpend / tConv) : 0;
+
+      document.getElementById('kpi-reach').textContent = `${tReach.toLocaleString('ko-KR')}회`;
+      document.getElementById('kpi-er').textContent = `${er.toFixed(1)}%`;
+      document.getElementById('kpi-conv').textContent = `${tConv.toLocaleString('ko-KR')}건`;
+      document.getElementById('kpi-cpa').textContent = `${cpa.toLocaleString('ko-KR')}원`;
+      document.getElementById('kpi-spend-sub').textContent = `총 광고비 ${tSpend.toLocaleString('ko-KR')}원`;
+
+      document.getElementById('metrics-tbody').innerHTML = appState.metrics.map((r, i) => {
+        const rowEr = r.reach > 0 ? ((r.engagement / r.reach) * 100).toFixed(1) : '0.0';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3">
+              <select onchange="updateMetric(${i}, 'channel', this.value)" class="px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                ${['인스타그램', '릴스/쇼츠', '네이버소식', '당근마켓', '카톡/문자'].map(ch => `<option value="${ch}" ${r.channel === ch ? 'selected' : ''}>${ch}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2.5 px-3"><input type="text" value="${escapeHtml(r.title)}" onchange="updateMetric(${i}, 'title', this.value)" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold" /></td>
+            <td class="py-2.5 px-3 text-right"><input type="number" min="0" value="${r.reach}" onchange="updateMetric(${i}, 'reach', Number(this.value))" class="w-20 px-2 py-2 rounded-lg border border-slate-300 text-xs text-right" /></td>
+            <td class="py-2.5 px-3 text-right"><input type="number" min="0" value="${r.engagement}" onchange="updateMetric(${i}, 'engagement', Number(this.value))" class="w-20 px-2 py-2 rounded-lg border border-slate-300 text-xs text-right" /></td>
+            <td class="py-2.5 px-3 text-right"><input type="number" min="0" value="${r.conversions}" onchange="updateMetric(${i}, 'conversions', Number(this.value))" class="w-20 px-2 py-2 rounded-lg border border-slate-300 text-xs text-right" /></td>
+            <td class="py-2.5 px-3 text-right"><input type="number" min="0" step="5000" value="${r.spend}" onchange="updateMetric(${i}, 'spend', Number(this.value))" class="w-24 px-2 py-2 rounded-lg border border-slate-300 text-xs text-right" /></td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700 text-xs">${rowEr}%</td>
+            <td class="py-2.5 px-3 text-center"><button onclick="removeMetric(${i})" class="p-1.5 text-slate-400 hover:text-rose-600">✕</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      // Chart
+      const ctx = document.getElementById('analytics-chart').getContext('2d');
+      if (analyticsChart) analyticsChart.destroy();
+      const labels = Object.keys(byCh);
+      analyticsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['기록 없음'],
+          datasets: [
+            { label: '도달/조회수', data: labels.map(k => byCh[k].reach), backgroundColor: 'rgba(79, 70, 229, 0.35)', borderColor: '#4f46e5', borderWidth: 2, borderRadius: 6, yAxisID: 'y' },
+            { label: '방문/문의 전환(건)', data: labels.map(k => byCh[k].conv), backgroundColor: '#10b981', borderRadius: 6, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { position: 'left', beginAtZero: true },
+            y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      // Diagnostics
+      const diags = [];
+      const entries = Object.entries(byCh);
+      if (entries.length > 0) {
+        const best = [...entries].sort((a, b) => b[1].conv - a[1].conv)[0];
+        diags.push({ cls: 'bg-emerald-50 border-emerald-200 text-emerald-900', title: `🏆 최고 효율 채널: ${best[0]}`, desc: `실제 방문·문의(${best[1].conv}건)가 가장 많이 발생했습니다. 이 채널에 주 1회 더 집중해 보세요.` });
+      }
+      if (er >= 5) {
+        diags.push({ cls: 'bg-indigo-50 border-indigo-200 text-indigo-900', title: `👍 참여율(${er.toFixed(1)}%) 매우 우수`, desc: '손님들의 관심이 아주 높습니다. 게시물 끝에 "방문 혜택"을 강조하면 매출로 바로 이어집니다.' });
+      } else {
+        diags.push({ cls: 'bg-amber-50 border-amber-200 text-amber-900', title: `💡 참여율(${er.toFixed(1)}%) 높이기 팁`, desc: '사진 1장보다 15초 짧은 영상(릴스/쇼츠)이나 "할인 쿠폰" 소식이 반응을 2배 이상 끌어올립니다.' });
+      }
+      if (cpa > 5000) {
+        diags.push({ cls: 'bg-rose-50 border-rose-200 text-rose-900', title: `💸 전환당 비용(${cpa.toLocaleString()}원) 점검`, desc: '유료 광고 비중을 줄이고 당근마켓 동네소식·네이버 플레이스 소식 등 무료 채널을 먼저 활용해 보세요.' });
+      }
+      document.getElementById('analytics-diagnostics').innerHTML = diags.map(d => `
+        <div class="p-4 rounded-xl border-2 ${d.cls}">
+          <p class="text-sm font-extrabold mb-1">${d.title}</p>
+          <p class="text-xs sm:text-sm leading-relaxed">${d.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // TAB 5: Shared Plaza & 6-Digit Share Code (Firestore Public Collection)
+    // =========================================================================
+    async function publishToPlaza(openModalAfter = true) {
+      if (!appState.profile.name) {
+        showToast('공유하기 전에 1단계에서 가게명을 먼저 입력해 주세요!', 'error');
+        switchTab('profile');
+        return;
+      }
+      if (!currentUser || !db) {
+        showToast('공유 서버에 연결 중입니다. 잠시 후 다시 눌러주세요.', 'error');
+        return;
+      }
+
+      const maskPhone = document.getElementById('plaza-mask-phone')?.checked ?? true;
+      const code = generateSixDigitCode();
+      const payload = JSON.parse(JSON.stringify(appState));
+      if (maskPhone && payload.profile.phone) {
+        payload.profile.phone = maskPhoneNumber(payload.profile.phone);
+      }
+
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shared_plaza', code);
+        await setDoc(ref, {
+          code,
+          ownerId: currentUser.uid,
+          createdAt: Date.now(),
+          profile: payload.profile,
+          calendar: payload.calendar,
+          metrics: payload.metrics
+        });
+        lastIssuedCode = code;
+        if (openModalAfter) {
+          document.getElementById('modal-share-code').textContent = code;
+          const m = document.getElementById('share-modal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        }
+        showToast(`공유 광장에 등록되었습니다! (코드: ${code})`, 'success');
+      } catch (err) {
+        console.error('Publish error:', err);
+        showToast('공유 광장 등록 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function openQuickShareCode() {
+      if (lastIssuedCode) {
+        document.getElementById('modal-share-code').textContent = lastIssuedCode;
+        const m = document.getElementById('share-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      } else {
+        publishToPlaza(true);
+      }
+    }
+
+    function closeShareModal() {
+      const m = document.getElementById('share-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function copyIssuedShareCode() {
+      if (!lastIssuedCode) return;
+      copyText(lastIssuedCode, `6자리 공유 코드 [${lastIssuedCode}]가 복사되었습니다!`);
+    }
+
+    async function loadBySixDigitCode() {
+      const input = document.getElementById('plaza-code-input');
+      const code = (input.value || '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('6자리 공유 코드를 정확히 입력해 주세요.', 'error');
+        return;
+      }
+      if (!currentUser || !db) {
+        showToast('공유 서버 연결을 확인해 주세요.', 'error');
+        return;
+      }
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'shared_plaza', code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          showToast(`코드 [${code}]에 해당하는 기획안을 찾을 수 없습니다.`, 'error');
+          return;
+        }
+        const data = snap.data();
+        applyClonedData(data, `공유 코드 [${code}] 기획안을 내 가게로 불러왔습니다!`);
+        input.value = '';
+      } catch (err) {
+        console.error('Load by code error:', err);
+        showToast('코드를 불러오는 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function applyClonedData(source, msg) {
+      const copy = JSON.parse(JSON.stringify(source));
+      appState = {
+        profile: { ...getEmptyState().profile, ...(copy.profile || {}) },
+        calendar: Array.isArray(copy.calendar) ? copy.calendar : [],
+        metrics: Array.isArray(copy.metrics) && copy.metrics.length ? copy.metrics : getEmptyState().metrics
+      };
+      populateProfileUI();
+      autoSaveState();
+      showToast(msg || '내 가게로 복제되었습니다! 자유롭게 수정해 보세요.', 'success');
+      switchTab('profile');
+    }
+
+    function cloneFromPlaza(itemId) {
+      const all = [...plazaItems, ...Object.values(INDUSTRY_SAMPLES)];
+      const found = all.find(x => (x.code || x.id) === itemId);
+      if (!found) return;
+      applyClonedData(found, `'${found.profile.name}' 사례를 내 가게로 복제했습니다!`);
+    }
+
+    function setPlazaFilter(cat) {
+      plazaFilter = cat;
+      document.querySelectorAll('.plaza-filter-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition';
+        } else {
+          btn.className = 'plaza-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        }
+      });
+      renderPlazaCards();
+    }
+
+    function renderPlazaCards() {
+      const grid = document.getElementById('plaza-cards-grid');
+      const combined = [...plazaItems, ...Object.values(INDUSTRY_SAMPLES)];
+      const filtered = plazaFilter === '전체'
+        ? combined
+        : combined.filter(item => (item.profile?.category || '') === plazaFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 font-semibold">해당 업종의 공유 사례가 아직 없습니다.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const p = item.profile || {};
+        const itemId = item.code || item.id;
+        const badge = item.isBuiltin
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">⭐ 추천 우수사례</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-indigo-100 text-indigo-800">코드: ${escapeHtml(item.code)}</span>`;
+        return `
+          <div class="rounded-2xl border-2 border-slate-200 hover:border-indigo-300 bg-white p-5 flex flex-col justify-between gap-4 transition shadow-sm">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                ${badge}
+                <span class="text-xs font-bold text-slate-500">${escapeHtml(p.category || '기타')}</span>
+              </div>
+              <h4 class="text-lg font-extrabold text-slate-900">${escapeHtml(p.name || '이름 미입력')}</h4>
+              <p class="text-xs font-semibold text-indigo-600">📍 ${escapeHtml(p.region || '지역 미입력')}</p>
+              <p class="text-sm text-slate-700 line-clamp-2"><strong>대표:</strong> ${escapeHtml(p.signature || '-')}</p>
+              <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(p.usp || '')}</p>
+            </div>
+            <button onclick="cloneFromPlaza('${escapeHtml(itemId)}')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">
+              📋 내 가게로 복제해서 바로 쓰기
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // Expose Functions & Initialize App
+    // =========================================================================
+    Object.assign(window, {
+      switchTab,
+      applyIndustrySample,
+      copyAllForHWP,
+      requestResetAll,
+      syncProfile,
+      toggleChannel,
+      selectStudioChannel,
+      generateSmartTemplate,
+      polishWithGeminiAI,
+      updatePhonePreview,
+      copyHashtagsOnly,
+      copyStudioText,
+      registerDraftToCalendar,
+      toggleCalForm,
+      addCalItem,
+      autoFillTwoWeekPlan,
+      cycleCalStatus,
+      removeCalItem,
+      addMetricRow,
+      updateMetric,
+      removeMetric,
+      publishToPlaza,
+      openQuickShareCode,
+      closeShareModal,
+      copyIssuedShareCode,
+      loadBySixDigitCode,
+      cloneFromPlaza,
+      setPlazaFilter
+    });
+
+    async function initApp() {
+      populateProfileUI();
+      renderPlazaCards();
+
+      if (!firebaseConfig) {
+        setCloudStatus('오프라인 모드', false);
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Background anonymous authentication (Zero-login UX)
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+
+        // 1. Load user's previous auto-saved draft if exists
+        const draftRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'workspace', 'current');
+        const draftSnap = await getDoc(draftRef);
+        if (draftSnap.exists()) {
+          const d = draftSnap.data();
+          appState = {
+            profile: { ...getEmptyState().profile, ...(d.profile || {}) },
+            calendar: Array.isArray(d.calendar) ? d.calendar : [],
+            metrics: Array.isArray(d.metrics) && d.metrics.length ? d.metrics : getEmptyState().metrics
+          };
+          populateProfileUI();
+        }
+        setCloudStatus('자동 저장됨', true);
+
+        // 2. Subscribe to Public Shared Plaza in real time
+        const plazaCol = collection(db, 'artifacts', appId, 'public', 'data', 'shared_plaza');
+        onSnapshot(plazaCol, (snapshot) => {
+          const list = [];
+          snapshot.forEach(docSnap => list.push(docSnap.data()));
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          plazaItems = list;
+          if (currentTab === 'plaza') renderPlazaCards();
+        }, (err) => {
+          console.error('Plaza listener error:', err);
+        });
+      } catch (err) {
+        console.error('Init error:', err);
+        setCloudStatus('임시 모드', false);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
